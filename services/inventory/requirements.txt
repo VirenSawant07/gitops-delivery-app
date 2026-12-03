@@ -9,10 +9,12 @@ annotated-doc==0.0.5
 annotated-types==0.8.0
     # via pydantic
 anyio==4.15.1
-    # via starlette
+    # via
+    #   fastapi
+    #   starlette
 click==8.5.0
     # via uvicorn
-fastapi==0.143.2
+fastapi==0.165.0
     # via -r requirements.in
 h11==0.16.0
     # via uvicorn
@@ -40,5 +42,5 @@ typing-inspection==0.4.4
     # via
     #   fastapi
     #   pydantic
-uvicorn==0.54.0
+uvicorn==0.55.0
     # via -r requirements.in
