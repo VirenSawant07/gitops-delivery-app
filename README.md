@@ -67,7 +67,7 @@ For drills and demos they support fault injection via environment variables: `FA
 
 | Area | Tools |
 |---|---|
-| App | Python 3.14, FastAPI, pytest, ruff |
+| App | Python 3.15, FastAPI, pytest, ruff |
 | Containers | Docker multi-stage build, non-root (UID 10001), no pip at runtime |
 | CI | GitHub Actions (SHA-pinned), Trivy (digest-pinned), GHCR, Dependabot |
 | Kubernetes | Kind (1 control plane + 2 workers), one reusable Helm chart |
@@ -77,7 +77,7 @@ For drills and demos they support fault injection via environment variables: `FA
 
 ## Security
 
-- **Supply chain:** Actions are pinned to commit SHAs; Trivy, Prometheus (`promtool`) and the base images (`python:3.14-slim`, `busybox:1.37`) to image digests, after the March 2026 attack that re-pointed Trivy's mutable tags. kubeconform downloads are checksum-verified, and its CRD schemas come from a pinned commit. Python dependencies are fully locked with `pip-compile`.
+- **Supply chain:** Actions are pinned to commit SHAs; Trivy, Prometheus (`promtool`) and the base images (`python:3.15-slim`, `busybox:1.37`) to image digests, after the March 2026 attack that re-pointed Trivy's mutable tags. kubeconform downloads are checksum-verified, and its CRD schemas come from a pinned commit. Python dependencies are fully locked with `pip-compile`.
 - **Image tags:** each image is tagged with its commit SHA, which is *unique per commit but not immutable* (GHCR tags can be overwritten). Deploying by digest is the next step; see [decision 4](docs/decisions/04-image-tags-and-pinning.md).
 - **Blocking scan:** the build fails on fixable CRITICAL CVEs, and PR builds never push or deploy.
 - **Minimal images:** removing pip from the runtime image took Trivy's HIGH/CRITICAL findings from **4 to 0**.
