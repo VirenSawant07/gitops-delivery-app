@@ -35,7 +35,7 @@ flowchart LR
       graf[Grafana]
     end
 
-    cfg -.->|pulled every 60s| argo
+    cfg -.->|pulled every 1-2 min| argo
     ghcr -.-> staging & prod
     staging & prod -.->|/metrics| prom
     am -->|alerts| discord([Discord])
@@ -49,7 +49,7 @@ flowchart LR
 | **Self-heal** | Manual changes to the cluster (`kubectl scale`, `edit`) are reverted to what Git says |
 | **Alert** | Error rate, availability, restarts, CPU and memory rules → Alertmanager → Discord, each linked to a runbook |
 
-**One version for both services (deliberate trade-off).** Every change to `main` builds, scans and deploys *both* services, tagged with the same commit SHA. A change to one service also redeploys the other. In return, the whole system has a single version number, there is no path-filter logic to get wrong, and staging always runs a pair that was tested together. With more services, per-service builds (path filters) would be worth the extra complexity.
+**One version for both services (deliberate trade-off).** Every change to `main` builds, scans and deploys *both* services, tagged with the same commit SHA. A change to one service also redeploys the other. In return, the whole system has a single version number, there is no path-filter logic to get wrong, and staging settles on a pair that was tested together (ArgoCD syncs each service separately, so they can differ for a minute or two during a rollout). With more services, per-service builds (path filters) would be worth the extra complexity.
 
 ## The services
 
@@ -91,14 +91,19 @@ All numbers were measured on the running system (Kind on a laptop: Ryzen 5 5600H
 
 | Measure | Result |
 |---|---|
-| Image size on disk (`docker image ls`), naive `python:3.14` vs multi-stage slim without pip | 1.67 GB → 207 MB (−88%) |
+| Image size on disk (`docker image ls`), naive `python:3.14` vs multi-stage slim without pip | 1.67 GB → 207 MB (−88%); on Python 3.15: 1.69 GB → 213 MB (−87%) |
 | Trivy HIGH/CRITICAL fixable findings, before → after removing pip | 4 → 0 |
 | CI run (lint, test, scan, build, push, deploy commit) | ~66 s |
 | Merge to `main` → new version running in staging | ~3 min |
-| Promote PR merged → prod fully rolled out (6 pods) | ~65 s |
+| Promote PR merged → prod fully rolled out (6 pods) | ~65 s; [2 min 14 s](https://github.com/VirenSawant07/gitops-delivery-config/pull/6) on 27 Dec 2026, 87 s of it waiting for ArgoCD to check Git |
+| Rollback: `git revert` PR merged → all staging pods on the previous build | [55 s](https://github.com/VirenSawant07/gitops-delivery-config/pull/7) on 27 Dec 2026; allow up to 2.5 min |
 | Manual drift (`kubectl scale`) reverted by ArgoCD | 2 s |
 | Worker node drained → pods rescheduled, PDB respected | ~9 s |
 | Empty laptop → whole platform rebuilt from Git, all ArgoCD apps healthy (`setup.sh`) | ~6 min (measured with 8 apps, before metrics-server was added) |
+
+**Rollback drill, 27 Dec 2026.** Reverting a staging deploy took 55 s from merge to finish, and [restoring it](https://github.com/VirenSawant07/gitops-delivery-config/pull/8) took 2 min 21 s. The difference is ArgoCD's polling: every 60 s plus up to 60 s of random delay. A client polling `api` about twice a second saw no failed requests in either direction (131 and 320 requests). In an incident, the wait can be skipped; see the [runbook](docs/runbooks/high-error-rate.md).
+
+The "naive" image is `FROM python:3.15`, `COPY . .`, `pip install -r requirements.txt`, built from `services/api`.
 
 ## Run it yourself
 
