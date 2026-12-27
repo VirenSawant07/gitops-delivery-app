@@ -12,6 +12,10 @@ updates:
     directories: ["/services/api", "/services/inventory"]
     schedule:
       interval: weekly
+    # One PR for both services, so they never run on different Python versions
+    groups:
+      base-image:
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
     directory: "/"
