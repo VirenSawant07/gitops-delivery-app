@@ -14,7 +14,7 @@ anyio==4.15.1
     #   starlette
 click==8.5.0
     # via uvicorn
-fastapi==0.168.4
+fastapi==0.169.1
     # via -r requirements.in
 h11==0.16.0
     # via uvicorn
@@ -32,7 +32,6 @@ starlette==1.8.0
     # via fastapi
 typing-extensions==4.16.0
     # via
-    #   anyio
     #   fastapi
     #   opentelemetry-api
     #   pydantic
